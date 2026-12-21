@@ -1,0 +1,50 @@
+# Inbox Rail
+
+All your Gmail™ accounts in one sidebar, right inside Gmail, with live unread counts and one-click switching.
+
+[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/mlpmaendkagjoeengojofalkgbpkpbmg)
+
+## Features
+
+- Every signed-in account at a glance, with its unread count
+- One click opens any account's Inbox, Starred, Sent, Drafts, Spam, Trash or your own labels, in the same tab
+- Collapse the sidebar to a slim strip of avatars with unread badges
+- Drag accounts into the order you want, hide the ones you don't need, and give each one a name and color
+- Total unread on the toolbar icon
+- Follows Gmail's light or dark theme
+- Show or hide it with Alt+Shift+A
+
+## Privacy
+
+Inbox Rail reads only each account's unread count, from Gmail's own unread feed (`mail.google.com/mail/u/N/feed/atom`), using the sign-in you already have. It doesn't read your emails, has no server, and sends nothing anywhere. Everything stays in Chrome's storage on your computer. Full policy: https://www.softwareplus.app/inbox-rail/privacy
+
+## Run it from source
+
+1. Download or clone this repository.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose this folder.
+4. Sign into all your Gmail accounts in one Chrome profile, then open Gmail.
+
+## How it's built
+
+| File | What it does |
+| --- | --- |
+| `manifest.json` | Extension setup and permissions |
+| `content.js` | The sidebar inside Gmail: layout, rendering, settings |
+| `feed.js` | Reads each account's unread count from Gmail's feed and caches it |
+| `background.js` | Toolbar badge, keyboard shortcut, and a once-a-minute refresh |
+| `options.html`, `options.js` | The settings page |
+
+No build step and no dependencies: plain JavaScript.
+
+## Contributing
+
+Suggestions and fixes are welcome. Open an issue, or fork the repo and send a pull request. Please test your change with **Load unpacked** before sending it.
+
+Only the maintainer publishes to the Chrome Web Store, so a merged change reaches users with the next store release.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+Gmail is a trademark of Google LLC. Inbox Rail is an independent project and is not affiliated with or endorsed by Google.

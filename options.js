@@ -1,0 +1,105 @@
+const DEFAULTS = { visible: true, mode: "docked", width: 256, rail: false, badge: true, collapsed: {}, accounts: {} };
+const PALETTE = ["#1a73e8", "#d93025", "#188038", "#e37400", "#9334e6", "#007b83", "#c5221f", "#b06000"];
+let settings = structuredClone(DEFAULTS);
+let detected = [];
+
+const $ = (id) => document.getElementById(id);
+
+function defaultColor(email) {
+  let h = 0;
+  for (const c of email) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
+
+function save() {
+  chrome.storage.sync.set({ gasSettings: settings }, () => {
+    $("saved").style.opacity = 1;
+    clearTimeout(save.t);
+    save.t = setTimeout(() => ($("saved").style.opacity = 0), 1200);
+  });
+}
+
+const acct = (email) => (settings.accounts[email] = settings.accounts[email] || {});
+const ordered = () => [...detected].sort((a, b) => (acct(a.email).order ?? a.index) - (acct(b.email).order ?? b.index));
+
+function move(email, dir) {
+  const list = ordered();
+  const i = list.findIndex((a) => a.email === email);
+  const j = i + dir;
+  if (j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  list.forEach((a, k) => (acct(a.email).order = k));
+  save();
+  renderAccounts();
+}
+
+function renderAccounts() {
+  const box = $("accounts");
+  if (!detected.length) return;
+  box.textContent = "";
+  box.className = "";
+  for (const a of ordered()) {
+    const s = acct(a.email);
+    const card = document.createElement("div");
+    card.className = "acct";
+    card.innerHTML = `
+      <div class="acct-top">
+        <span class="avatar"></span>
+        <span class="email"></span>
+        <button class="icon-btn" data-a="up" title="Move up">↑</button>
+        <button class="icon-btn" data-a="down" title="Move down">↓</button>
+        <label class="switch" title="Show in sidebar"><input type="checkbox" data-a="shown"><span></span></label>
+      </div>
+      <div class="fields">
+        <span>Display name</span><input type="text" data-a="name">
+        <span>Color</span><input type="color" data-a="color">
+        <span>Extra labels</span><input type="text" data-a="labels" placeholder="Comma separated, e.g. Clients, Receipts">
+      </div>`;
+    const q = (k) => card.querySelector(`[data-a="${k}"]`);
+    const av = card.querySelector(".avatar");
+    const paint = () => {
+      av.style.background = s.color || defaultColor(a.email);
+      av.textContent = (s.name || a.email).charAt(0);
+    };
+    card.querySelector(".email").textContent = a.email;
+    q("name").value = s.name || "";
+    q("name").placeholder = a.email;
+    q("color").value = s.color || defaultColor(a.email);
+    q("labels").value = (s.labels || []).join(", ");
+    q("shown").checked = !s.hidden;
+    paint();
+
+    q("up").onclick = () => move(a.email, -1);
+    q("down").onclick = () => move(a.email, 1);
+    q("name").oninput = (e) => { s.name = e.target.value.trim(); paint(); save(); };
+    q("color").oninput = (e) => { s.color = e.target.value; paint(); save(); };
+    q("labels").onchange = (e) => {
+      s.labels = e.target.value.split(",").map((x) => x.trim()).filter(Boolean);
+      save();
+    };
+    q("shown").onchange = (e) => { s.hidden = !e.target.checked; save(); };
+    box.append(card);
+  }
+}
+
+Promise.all([chrome.storage.sync.get("gasSettings"), chrome.storage.local.get(["gasCache", "gasDetected"])]).then(
+  ([sync, local]) => {
+    settings = Object.assign(structuredClone(DEFAULTS), sync.gasSettings || {});
+    if (settings.width < 200) settings.width = 200;
+    document.querySelectorAll('input[name="mode"]').forEach((el) => {
+      el.checked = el.value === settings.mode;
+      el.onchange = () => { settings.mode = el.value; save(); };
+    });
+    $("width").value = settings.width;
+    $("widthVal").textContent = settings.width + " px";
+    $("width").oninput = (e) => {
+      settings.width = +e.target.value;
+      $("widthVal").textContent = settings.width + " px";
+      save();
+    };
+    $("badge").checked = settings.badge !== false;
+    $("badge").onchange = (e) => { settings.badge = e.target.checked; save(); };
+    detected = local.gasCache || local.gasDetected || [];
+    renderAccounts();
+  }
+);
